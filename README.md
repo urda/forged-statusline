@@ -175,6 +175,13 @@ A gauge turns yellow at its warn threshold and red at its alarm threshold. Each
 gauge can carry its own pair, and the shared pair covers whatever a gauge does
 not set.
 
+The context gauge shows the percent that the host reports. Since Claude Code
+2.1.336, that percent counts against your auto-compact window, not the full
+model window. The default auto-compact window can be smaller than the model
+window, such as 400K on a 1M model. The gauge can then turn red while the
+model window still has room. Run `/autocompact` in Claude Code to see or
+change your window.
+
 | Variable                                             | Default  | Gauge         |
 | ---------------------------------------------------- | -------- | ------------- |
 | `URDA_AI_FORGED_STATUS_LINE_THRESHOLD_WARN`          | `50`     | Every gauge   |

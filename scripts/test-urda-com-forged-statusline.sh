@@ -1531,6 +1531,15 @@ run_case "Overage clamps to 100%" '100%' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/dev/urda/forged-statusline"},"context_window":{"used_percentage":120}}'
 run_case "101% clamps to 100%" '100%' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/dev/urda/forged-statusline"},"context_window":{"used_percentage":101}}'
+# Claude Code 2.1.336 counts used_percentage against the auto-compact window,
+# so the percent and the token share of the full window can disagree. The
+# renderer shows the host percent as given and never computes its own.
+run_case "Host percent wins over the token share" ' 50%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"total_input_tokens":200000,"context_window_size":1000000,"used_percentage":50}}' \
+  ' 20%'
+run_case "Past the auto-compact window clamps to 100%" ']100%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"total_input_tokens":420000,"context_window_size":1000000,"used_percentage":105}}' \
+  '105'
 # A reading too wide for Bash arithmetic clamps rather than wrapping negative.
 run_case "INT64_MAX percentage clamps to 100%" ']100%' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":9223372036854775807}}'
