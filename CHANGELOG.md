@@ -15,6 +15,13 @@
 
 ### Fixed
 
+- Four update-badge test cases no longer depend on the shipped version. Each
+  case compared a fixed remote version to the real renderer version, so a
+  release at `1.1.0` or later failed "Newer remote cached". The same release
+  also let "Disabled checker hides cached badge" pass with no badge to hide.
+  Each case now pins the local version to `1.0.0`. This is a test-only change,
+  and the renderer does not change.
+
 ## [1.0.3] - 2026-09-08
 
 ### Added

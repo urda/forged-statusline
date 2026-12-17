@@ -2551,20 +2551,21 @@ cache_dir_case "Non-empty dir at the cache path is refused, contents intact" ful
 
 section "Update checker"
 # Badge cases exercise only the synchronous cached-version comparison.
+# Each case pins the local version, so a release bump cannot change a verdict.
 update_badge_case "Newer remote cached: badge shows [FSL Update Available]" \
-  "1.1.0" "" "" '[FSL Update Available]' "" \
+  "1.1.0" "1.0.0" "" '[FSL Update Available]' "" \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}'
 update_badge_case "Remote equals local: no badge" \
-  "1.0.0" "" "" "" '[FSL' \
+  "1.0.0" "1.0.0" "" "" '[FSL' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}'
 update_badge_case "Older remote cached: no badge" \
-  0.9.0 '' '' 'Opus' '[FSL Update Available]' \
+  0.9.0 '1.0.0' '' 'Opus' '[FSL Update Available]' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}'
 update_badge_case "No cached remote at all: no badge" \
   "" "" "" "" '[FSL' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}'
 update_badge_case "Disabled checker hides cached badge" \
-  "1.1.0" "" "0" "" '[FSL' \
+  "1.1.0" "1.0.0" "0" "" '[FSL' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}'
 update_badge_case "Current local version clears badge" \
   "1.1.0" "1.1.0" "" "" '[FSL' \
