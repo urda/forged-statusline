@@ -27,6 +27,7 @@ See the demo and gallery at
 - A `???%` startup state and `(Missing ...)` fallbacks instead of false data or
   a blank status line.
 - A context-size badge, like `[200K]`, whenever the window is under 1M.
+- An opt-in session cost estimate on row 2, for Claude Code.
 - Dark and light terminal themes, a master icon switch, and per-icon overrides.
 - Best-effort Antigravity CLI (`agy`) and GitHub Copilot CLI support.
 - Optional per-host rate-limit caches and a weekly release update check.
@@ -178,6 +179,7 @@ defaults in place, `URDA_AI_FORGED_STATUS_LINE_THRESHOLD_5H_WARN=60` gives the
 | `URDA_AI_FORGED_STATUS_LINE_ICON_ALARM`           | 🔴      | Gauge at or above alarm |
 | `URDA_AI_FORGED_STATUS_LINE_ICON_CONTEXT`         | 🧠      | Calm context            |
 | `URDA_AI_FORGED_STATUS_LINE_ICON_CONTEXT_UNKNOWN` | 🌀      | Unknown context         |
+| `URDA_AI_FORGED_STATUS_LINE_ICON_COST`            | 💰      | Session cost            |
 | `URDA_AI_FORGED_STATUS_LINE_ICON_DIR`             | 💾      | Working directory       |
 | `URDA_AI_FORGED_STATUS_LINE_ICON_EFFORT`          | 🦾      | Effort                  |
 | `URDA_AI_FORGED_STATUS_LINE_ICON_MODEL`           | 🔮      | Model                   |
@@ -190,6 +192,30 @@ Pick a replacement that is a single code point, defaults to emoji
 presentation, and renders two columns wide, like every default above.
 Anything else, including a hidden `U+FE0F` variation selector, changes the
 glyph's width and misaligns the bars.
+
+### Session cost
+
+The cost segment is off by default.
+
+| Variable                          | Default | Effect                     |
+| --------------------------------- | ------- | -------------------------- |
+| `URDA_AI_FORGED_STATUS_LINE_COST` | `0`     | `1` shows the session cost |
+
+When the segment is on, it is the last item on row 2, after the rate gauges:
+
+```text
+🧠 [█▌      ] 20% | ⏳ 5h [█▊      ] 23% (1h30m) | 🪔 7d [███▎    ] 42% (1d01h) | 💰 $11.01
+```
+
+The value is `cost.total_cost_usd` from Claude Code, rounded to whole cents.
+Claude Code computes it on your machine at list price, so it is an estimate
+and can differ from your bill. On a subscription plan, it shows what the
+session would cost at API prices, not a charge. The value covers one session,
+and `/clear` resets it.
+
+The segment hides when the session JSON carries no numeric cost. Agy and
+Copilot do not send `cost.total_cost_usd`, so the segment stays hidden on both
+hosts.
 
 ### Rate-limit cache
 

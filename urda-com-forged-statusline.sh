@@ -10,7 +10,7 @@
 #
 # Renders two rows:
 #   row 1:  🔮 model 🦾 effort 🚫 Thinking: OFF | 💾 directory
-#   row 2:  🧠 context % | ⏳ 5h % (time) | 🪔 7d % (time)
+#   row 2:  🧠 context % | ⏳ 5h % (time) | 🪔 7d % (time) | 💰 cost
 #
 # No `set -e`: a non-zero exit or empty stdout blanks the status line.
 #
@@ -103,6 +103,7 @@ esac
 ICON_ALARM="${URDA_AI_FORGED_STATUS_LINE_ICON_ALARM:-🔴}"
 ICON_CONTEXT="${URDA_AI_FORGED_STATUS_LINE_ICON_CONTEXT:-🧠}"
 ICON_CONTEXT_UNKNOWN="${URDA_AI_FORGED_STATUS_LINE_ICON_CONTEXT_UNKNOWN:-🌀}"
+ICON_COST="${URDA_AI_FORGED_STATUS_LINE_ICON_COST:-💰}"
 ICON_DIR="${URDA_AI_FORGED_STATUS_LINE_ICON_DIR:-💾}"
 ICON_EFFORT="${URDA_AI_FORGED_STATUS_LINE_ICON_EFFORT:-🦾}"
 ICON_MODEL="${URDA_AI_FORGED_STATUS_LINE_ICON_MODEL:-🔮}"
@@ -170,6 +171,9 @@ UPDATE_CHECK_INTERVAL=604800  # 7 days
 
 WRITE_CACHE_ON=0
 case "${URDA_AI_FORGED_STATUS_LINE_WRITE_CACHE:-0}" in 1) WRITE_CACHE_ON=1 ;; esac
+
+COST_ON=0
+case "${URDA_AI_FORGED_STATUS_LINE_COST:-0}" in 1) COST_ON=1 ;; esac
 
 # --- pure helpers -----------------------------------------------------------
 # Helpers avoid subshells through caller-supplied output variables. Their local
@@ -738,14 +742,14 @@ MODEL="(Missing Model)"
 CURRENT_DIR="(Missing Directory)"
 EFFORT="" THINKING="" PERCENT="" RATE_5H="" RATE_7D="" POOL=""
 RESET_5H="" RESET_7D="" CTX_SIZE="" CACHE_5H_PCT="" CACHE_7D_PCT=""
-CACHE_READ=""
+CACHE_READ="" COST_CENTS=""
 
 # Parse allowlisted NAME<US>value records once. Fields degrade independently;
 # display percentages are denoised and floored while cache values remain raw.
 while IFS=$'\037' read -r _field _value; do
   # Keep this assignment allowlist synchronized with the jq records.
   case "${_field}" in
-    HOST|MODEL|CURRENT_DIR|EFFORT|THINKING|PERCENT|RATE_5H|RATE_7D|RESET_5H|RESET_7D|CTX_SIZE|CACHE_5H_PCT|CACHE_7D_PCT|CACHE_READ|POOL) ;;
+    HOST|MODEL|CURRENT_DIR|EFFORT|THINKING|PERCENT|RATE_5H|RATE_7D|RESET_5H|RESET_7D|CTX_SIZE|CACHE_5H_PCT|CACHE_7D_PCT|CACHE_READ|COST_CENTS|POOL) ;;
     *) continue ;;
   esac
   printf -v "${_field}" '%s' "${_value}"
@@ -793,6 +797,10 @@ done < <(
                           elif $host == "copilot" and (.context_window.displayed_context_limit? | type) == "number"
                             then (.context_window.displayed_context_limit | floor | tostring)
                           else "" end),
+    # Session cost estimate as whole cents: Bash has no float arithmetic.
+    "COST_CENTS\u001f"  + (if ((.cost.total_cost_usd)? | type) == "number"
+                            then (.cost.total_cost_usd * 100 | round | tostring)
+                          else "" end),
     "CACHE_5H_PCT\u001f" + (if ((.rate_limits.five_hour.used_percentage)? | type) == "number"
                             then (.rate_limits.five_hour.used_percentage | tostring)
                           elif $host == "agy" and ((.quota[$pool + "-5h"].remaining_fraction)? | type) == "number"
@@ -826,6 +834,10 @@ unset _field _value
 clamp_percent PERCENT
 clamp_percent RATE_5H
 clamp_percent RATE_7D
+# Hide the cost when the cents value is not a plain integer of a safe length.
+if ! is_integer "${COST_CENTS}" || (( ${#COST_CENTS} > MAX_SAFE_DIGITS )); then
+  COST_CENTS=""
+fi
 
 THRESHOLD_WARN=50
 THRESHOLD_ALARM=80
@@ -906,7 +918,7 @@ fi
 
 # --- row 1: model, modes, directory, update badge ---------------------------
 # Seeds for ShellCheck only: printf -v assignment is invisible to it (SC2154).
-_seg="" _ctx_icon="" _ctx_bar="" _g5h="" _g7d=""
+_seg="" _ctx_icon="" _ctx_bar="" _g5h="" _g7d="" _cost=""
 MODEL_BODY="${WHITE}${MODEL}${RESET}"
 if [[ -n "${CTX_BADGE}" ]]; then
   MODEL_BODY+=" ${CYAN}[${CTX_BADGE}]${RESET}"
@@ -929,6 +941,11 @@ render_bar _ctx_bar "${PERCENT}" CONTEXT
 seg ROW2 "${_ctx_icon}" "${_ctx_bar}"
 rate_gauge _g5h "${RATE_5H}" "${RESET_5H}" "${ICON_RATE_5H}" "5h" "${NOW}" 5H; ROW2+="${_g5h}"
 rate_gauge _g7d "${RATE_7D}" "${RESET_7D}" "${ICON_RATE_7D}" "7d" "${NOW}" 7D; ROW2+="${_g7d}"
+# Opt-in session cost: last on the row, so its growing width shifts nothing.
+if (( COST_ON )) && [[ -n "${COST_CENTS}" ]]; then
+  printf -v _cost '$%d.%02d' "$(( COST_CENTS / 100 ))" "$(( COST_CENTS % 100 ))"
+  seg _seg "${ICON_COST}" "${GRAY}${_cost}${RESET}"; ROW2+="${SEP}${_seg}"
+fi
 
 printf '%s\n%s\n' "${ROW1}" "${ROW2}"
 

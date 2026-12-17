@@ -247,6 +247,7 @@ poisoned_env_case() {
     POOL='EVIL-POOL' \
     RATE_5H='97' RATE_7D='98' RESET_5H='9999999999' RESET_7D='9999999998' \
     CTX_SIZE='123456' CACHE_5H_PCT='96' CACHE_7D_PCT='95' \
+    COST_CENTS='4242' URDA_AI_FORGED_STATUS_LINE_COST=1 \
     bash "${STATUSLINE}")"
   plain="$(printf '%s' "${output}" | strip_ansi)"
   rows="$(printf '%s\n' "${output}" | wc -l | tr -d ' ')"
@@ -260,7 +261,7 @@ poisoned_env_case() {
     failed="true"
     reason="a documented fallback is missing"
   else
-    for sentinel in 'EVIL' '77%' '97%' '98%'; do
+    for sentinel in 'EVIL' '77%' '97%' '98%' "\$42.42"; do
       if [[ "${plain}" == *"${sentinel}"* ]]; then
         failed="true"
         reason="poisoned \"${sentinel}\" leaked into the render"
@@ -1723,6 +1724,10 @@ run_case "Both rate windows render" '7d' \
 run_case "Missing rate limits hide gauges" '20%' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}' \
   '5h'
+structural_case "Row 2 is the context gauge alone when rate limits are absent" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/srv/forge"},"context_window":{"used_percentage":20}}' \
+  '🔮 Opus | 💾 /srv/forge' \
+  '🧠 [█▌      ] 20%'
 
 section "Rate-limit countdowns"
 # Pin now for deterministic countdowns, then restore the real clock.
@@ -1919,7 +1924,7 @@ icon_property_case() {
     if ($cp <= 0xFFFF && $cp != 0x23F3) {
       printf "ICON_%s U+%04X is BMP without a width clearance\n", $name, $cp;
     }
-    END { print "expected 10 ICON_ defaults, saw ${\ ($n // 0)}\n" if ($n // 0) != 10 }
+    END { print "expected 11 ICON_ defaults, saw ${\ ($n // 0)}\n" if ($n // 0) != 11 }
   ' "${STATUSLINE}")"
   if [[ -n "${reason}" ]]; then
     failed="true"
@@ -2145,6 +2150,70 @@ export URDA_AI_FORGED_STATUS_LINE_ICONS=banana
 run_case "Junk icon switch keeps icons" '🔮' \
   '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}'
 unset URDA_AI_FORGED_STATUS_LINE_ICONS
+
+section "Session cost"
+# Opt-in: the cost stays hidden unless the flag is exactly 1.
+run_case "Cost stays hidden by default" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0.505538}}' \
+  '$'
+export URDA_AI_FORGED_STATUS_LINE_COST=true
+run_case "Junk cost flag keeps the cost hidden" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0.505538}}' \
+  '$'
+unset URDA_AI_FORGED_STATUS_LINE_COST
+
+export URDA_AI_FORGED_STATUS_LINE_COST=1
+structural_case "Cost follows the context gauge when rate limits are absent" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/srv/forge"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0.505538}}' \
+  '🔮 Opus | 💾 /srv/forge' \
+  "🧠 [█▌      ] 20% | 💰 \$0.51"
+structural_case "Cost is the last segment after both rate gauges" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/srv/forge"},"context_window":{"used_percentage":20},"rate_limits":{"five_hour":{"used_percentage":42,"resets_at":1700005400},"seven_day":{"used_percentage":66,"resets_at":1700090000}},"cost":{"total_cost_usd":11.011457446000001}}' \
+  '🔮 Opus | 💾 /srv/forge' \
+  "🧠 [█▌      ] 20% | ⏳ 5h [███▎    ] 42% (1h30m) | 🟡 7d [█████▎  ] 66% (1d01h) | 💰 \$11.01"
+run_case "Cost rounds a noisy float to whole cents" "\$0.29" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0.28515750999999995}}'
+run_case "Cost keeps the trailing zero" "\$1.30" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":1.3}}'
+run_case "Zero cost renders" "\$0.00" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0}}'
+run_case "Four-digit cost renders in full" "\$1234.50" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":1234.5}}'
+run_case "Missing cost hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20}}' \
+  '$'
+run_case "Null cost hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":null}}' \
+  '$'
+run_case "String cost hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":"0.51"}}' \
+  '$'
+run_case "Negative cost hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":-3}}' \
+  '$'
+run_case "Oversized cost hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":1e40}}' \
+  '$'
+# The safe-length boundary: 15 digits of cents render, 16 digits hide.
+run_case "Fifteen-digit cents value still renders" "\$1000000000000.00" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":1000000000000}}'
+run_case "Sixteen-digit cents value hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":10000000000000}}' \
+  '$'
+run_case "Scalar cost parent hides the segment" '20%' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":7}' \
+  '$'
+run_case "Cost flag survives empty input" '???%' '' '$'
+run_icon_override "Cost icon override" \
+  URDA_AI_FORGED_STATUS_LINE_ICON_COST '🤑' '💰' \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"__HOME__/x"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0.505538}}'
+export URDA_AI_FORGED_STATUS_LINE_ICONS=0
+structural_case "Icons-off keeps the cost and drops its icon" \
+  '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/srv/forge"},"context_window":{"used_percentage":20},"cost":{"total_cost_usd":0.505538}}' \
+  'Opus | /srv/forge' \
+  "[█▌      ] 20% | \$0.51"
+unset URDA_AI_FORGED_STATUS_LINE_ICONS
+unset URDA_AI_FORGED_STATUS_LINE_COST
 
 section "Context-size badge"
 # Badge only sub-1M windows; strip the legacy 1M suffix without badging it.

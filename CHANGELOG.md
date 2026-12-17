@@ -4,6 +4,15 @@
 
 ### Added
 
+- An opt-in session cost segment for Claude Code. Set
+  `URDA_AI_FORGED_STATUS_LINE_COST=1`, and the session cost shows as the last
+  item on row 2, after the rate gauges, such as `💰 $12.34`. The value is
+  `cost.total_cost_usd` rounded to whole cents. It is an estimate at list
+  price, and it can differ from your bill. The segment is off by default, and
+  it hides when the session JSON carries no numeric cost.
+- `URDA_AI_FORGED_STATUS_LINE_ICON_COST` overrides the cost icon. The default
+  is `💰`.
+
 ### Changed
 
 - README now explains the context gauge base. Since Claude Code 2.1.336, the
