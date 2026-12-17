@@ -1,5 +1,19 @@
 # Urda's Forged Status Line CHANGELOG
 
+## [1.1.0] - 2026-12-17
+
+### Added
+
+### Changed
+
+- README now explains the context gauge base. Since Claude Code 2.1.336, the
+  host percent counts against the auto-compact window, not the full model
+  window, so the gauge can turn red while the model window still has room.
+- The demo screenshot (`docs/img/demo.png`) is new.
+
+
+### Fixed
+
 ## [1.0.3] - 2026-09-08
 
 ### Added
@@ -145,6 +159,7 @@ First public release of Urda's Forged Status Line (`FSL`, `fsl`).
   favor of a normal render.
 - Bash 3.2 and `jq` 1.6 minimums, both asserted by CI rather than assumed.
 
+[1.1.0]: https://github.com/urda/forged-statusline/releases/tag/v1.1.0
 [1.0.3]: https://github.com/urda/forged-statusline/releases/tag/v1.0.3
 [1.0.2]: https://github.com/urda/forged-statusline/releases/tag/v1.0.2
 [1.0.1]: https://github.com/urda/forged-statusline/releases/tag/v1.0.1
