@@ -10,7 +10,8 @@
   host percent counts against the auto-compact window, not the full model
   window, so the gauge can turn red while the model window still has room.
 - The demo screenshot (`docs/img/demo.png`) is new.
-
+- README section order: Configuration now sits between Install and Updating,
+  so the settings follow the install steps. The text itself did not change.
 
 ### Fixed
 

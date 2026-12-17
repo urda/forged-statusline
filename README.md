@@ -112,38 +112,6 @@ Copilot supplies context usage through
 gauges and cache writes are absent. Before the first model call, null data
 renders `(Missing Model)` and `???%`.
 
-## Updating
-
-A `[FSL Update Available]` badge appears on row 1 when a newer release is
-available. Update the installed copy you invoke:
-
-```bash
-~/.claude/urda-com-forged-statusline.sh --update
-```
-
-Use the equivalent agy or Copilot path for those hosts. The command downloads,
-validates, and atomically replaces the renderer. The badge clears on the next
-render.
-
-`--version` prints the installed version, and `--help` or `-h` summarizes both.
-Any other argument is ignored in favor of a normal render, so a host cannot
-blank the status line by passing one.
-
-## Uninstalling
-
-By default FSL is one file plus one state directory. To remove it completely:
-
-```bash
-rm ~/.claude/urda-com-forged-statusline.sh          # the renderer
-rm -r ~/.local/state/forged-statusline              # update stamps and caches
-```
-
-Use the equivalent agy or Copilot path for those hosts, and honor
-`$XDG_STATE_HOME` if you have it set. Then delete the `statusLine` block from
-the host settings file the install instructions had you edit. To roll back
-instead of removing, reinstall or restore any copy of the renderer you kept;
-nothing else needs to change.
-
 ## Configuration
 
 Set configuration in the `env` block of `~/.claude/settings.json`:
@@ -297,6 +265,38 @@ are throttled like successful checks.
 | `URDA_AI_FORGED_STATUS_LINE_UPDATE_CHECK`     | `1`                                                                                              | `0` disables fetches and the badge |
 
 The checker state directory matches the rate-limit cache directory.
+
+## Updating
+
+A `[FSL Update Available]` badge appears on row 1 when a newer release is
+available. Update the installed copy you invoke:
+
+```bash
+~/.claude/urda-com-forged-statusline.sh --update
+```
+
+Use the equivalent agy or Copilot path for those hosts. The command downloads,
+validates, and atomically replaces the renderer. The badge clears on the next
+render.
+
+`--version` prints the installed version, and `--help` or `-h` summarizes both.
+Any other argument is ignored in favor of a normal render, so a host cannot
+blank the status line by passing one.
+
+## Uninstalling
+
+By default FSL is one file plus one state directory. To remove it completely:
+
+```bash
+rm ~/.claude/urda-com-forged-statusline.sh          # the renderer
+rm -r ~/.local/state/forged-statusline              # update stamps and caches
+```
+
+Use the equivalent agy or Copilot path for those hosts, and honor
+`$XDG_STATE_HOME` if you have it set. Then delete the `statusLine` block from
+the host settings file the install instructions had you edit. To roll back
+instead of removing, reinstall or restore any copy of the renderer you kept;
+nothing else needs to change.
 
 ## Testing and development
 
